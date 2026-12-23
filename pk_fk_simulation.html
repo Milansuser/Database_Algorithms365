@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Primary key and foreign key simulation</title>
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--fg:#1c2330;--mut:#5d6677;--line:#d5dbe5;--head:#eaeff6;--pk:#2f7de1;--pkt:#14529f;--fk:#d98a14;--fkt:#7a4a05;--c1:#7b6fe0;--c2:#18a37a;--c3:#dd4a7d;--btn:#1c2330;--btnt:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#12161d;--card:#1a202a;--fg:#e8ecf3;--mut:#a0a9ba;--line:#323b4b;--head:#232b38;--pk:#5ea2f5;--pkt:#a9d0fb;--fk:#f0ab3d;--fkt:#fad698;--c1:#a69df2;--c2:#46d3a5;--c3:#f27ea5;--btn:#e8ecf3;--btnt:#12161d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px}
+main{max-width:520px;margin:0 auto}
+h1{font-size:20px;font-weight:600;margin:0 0 2px}
+.sub{color:var(--mut);font-size:13px;margin:0 0 14px}
+.bar{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-bottom:12px}
+.bar i{height:5px;border-radius:3px;background:var(--line);transition:background .3s}
+.bar i.on{background:var(--pk)}
+.cap{min-height:74px;margin-bottom:10px}
+.cap b{display:block;font-size:16px;font-weight:600;margin-bottom:2px}
+.cap span{color:var(--mut);font-size:14px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 14px 14px 14px}
+#wrap{position:relative;padding-left:44px}
+#ov{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.lab{font-weight:600;font-size:14px;margin:0 0 6px}
+.lab small{font-weight:400;color:var(--mut);margin-left:6px;font-size:12px}
+.gap{height:44px}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
+th,td{padding:7px 8px;text-align:left;border-bottom:1px solid var(--line);border-right:1px solid var(--line)}
+th{background:var(--head);font-weight:600}
+tr:first-child th{border-top:1px solid var(--line)}
+th:first-child,td:first-child{border-left:1px solid var(--line)}
+tr:first-child th:first-child{border-top-left-radius:8px}
+tr:first-child th:last-child{border-top-right-radius:8px}
+tr:last-child td:first-child{border-bottom-left-radius:8px}
+tr:last-child td:last-child{border-bottom-right-radius:8px}
+th small{display:block;font-size:11px;font-weight:600;margin-top:1px}
+.pk{background:color-mix(in srgb,var(--pk) 18%,transparent)}
+th.pk{color:var(--pkt)}
+td.pk{font-weight:600}
+.fk{background:color-mix(in srgb,var(--fk) 20%,transparent)}
+th.fk{color:var(--fkt)}
+td.fk{font-weight:600}
+.c1{background:color-mix(in srgb,var(--c1) 24%,transparent)}
+.c2{background:color-mix(in srgb,var(--c2) 24%,transparent)}
+.c3{background:color-mix(in srgb,var(--c3) 24%,transparent)}
+td.c1,td.c2,td.c3{font-weight:600}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes pulse{0%,100%{box-shadow:inset 0 0 0 0 transparent}50%{box-shadow:inset 0 0 0 2px var(--pk)}}
+@keyframes flash{0%,100%{box-shadow:inset 0 0 0 0 transparent}40%{box-shadow:inset 0 0 0 2px var(--fg)}}
+.in{animation:pop .5s both}
+td.pulse{animation:pulse 1.2s 2}
+tr.flash td{animation:flash 1s}
+.note{font-size:12px;color:var(--mut);margin-top:10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{border:1px solid var(--line);border-radius:12px;padding:12px}
+.card h3{margin:0;font-size:14px}
+.card p{margin:0 0 8px;font-size:12px;color:var(--mut)}
+.chip{display:inline-block;min-width:32px;text-align:center;padding:5px 8px;margin:0 6px 6px 0;border-radius:8px;font-weight:600;font-size:14px}
+.tag{font-size:12px;color:var(--mut);margin:3px 0}
+.tag:before{content:"\2713\00a0";color:var(--fg)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+button{font:inherit;font-size:14px;font-weight:600;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;flex:1 1 auto;min-width:76px}
+button:hover{border-color:var(--mut)}
+button:focus-visible{outline:2px solid var(--pk);outline-offset:2px}
+button.main{background:var(--btn);color:var(--btnt);border-color:var(--btn)}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Primary key and foreign key</h1>
+<p class="sub">A step-by-step simulation with owners and their pets</p>
+<div class="bar" id="bar"></div>
+<div class="cap" id="cap" aria-live="polite"></div>
+<div class="panel"><div id="wrap"><svg id="ov" aria-hidden="true"></svg><div id="stage"></div></div></div>
+<div class="ctl">
+<button id="back">Back</button>
+<button id="next" class="main">Next</button>
+<button id="auto">Auto play</button>
+<button id="reset">Reset</button>
+</div>
+</main>
+<script>
+var O=[[1,'Asha','Mysuru'],[2,'Rohan','Hubballi'],[3,'Meera','Mangaluru']];
+var P=[['P1','Tommy','Dog',1],['P2','Kitty','Cat',2],['P3','Bruno','Dog',1],['P4','Nemo','Fish',3]];
+var CAP=[
+['Step 1: Create two tables','Owner and Pet are separate tables. Nothing links them yet.'],
+['Step 2: Find the primary key (PK)','Each table needs one column that is different for every row. Owner uses owner_id and Pet uses pet_id.'],
+['Step 3: Add the foreign key (FK)','Pet gets a new owner_id column. It stores which owner each pet belongs to.'],
+['Step 4: Reference the primary key','Every FK value points to the same value in Owner. Same color means same owner.'],
+['Step 5: Join the two tables','Matching owner_id values bring each pet together with its owner.'],
+['Step 6: Primary key vs foreign key','The same owner_id values, seen as a PK in Owner and an FK in Pet.']
+];
+var s=0,timer=null,tos=[];
+function $(i){return document.getElementById(i)}
+function later(f,t){tos.push(setTimeout(f,t))}
+function clearAll(){tos.forEach(clearTimeout);tos=[]}
+function th(n,c,b){return '<th class="'+(c||'')+'">'+n+(b?'<small>'+b+'</small>':'')+'</th>'}
+function td(v,c,x){return '<td class="'+(c||'')+'"'+(x||'')+'>'+v+'</td>'}
+function ownerT(m){
+  var h='<table><tr>'+th('owner_id',m>=1?'pk':'',m>=1?'PK':'')+th('owner_name')+th('city')+'</tr>';
+  O.forEach(function(o){
+    var c=m>=3?'c'+o[0]:(m>=1?'pk':'');
+    var c2=m>=3?'c'+o[0]:'';
+    h+='<tr id="or'+o[0]+'">'+td(o[0],c,m===1?' ':'')+td(o[1],c2)+td(o[2])+'</tr>';
+  });
+  return h+'</table>';
+}
+function petT(m){
+  var h='<table><tr>'+th('pet_id',m>=1?'pk':'',m>=1?'PK':'')+th('pet_name')+th('type')+(m>=2?th('owner_id','fk','FK'):'')+'</tr>';
+  P.forEach(function(p,i){
+    h+='<tr id="pr'+i+'">'+td(p[0],m>=1?'pk':'')+td(p[1])+td(p[2]);
+    if(m>=2)h+=td(p[3],m>=3?'c'+p[3]:'fk',m===2?' style="animation:pop .5s '+(i*.15)+'s both"':'');
+    h+='</tr>';
+  });
+  return h+'</table>';
+}
+function joinT(){
+  var h='<div class="lab">Joined result<small>Pet.owner_id = Owner.owner_id</small></div><table><tr>'+th('pet_name')+th('type')+th('owner_name')+th('city')+'</tr>';
+  P.forEach(function(p,i){
+    var o=O.filter(function(x){return x[0]===p[3]})[0];
+    h+='<tr class="in" style="animation-delay:'+(i*.6)+'s"><td>'+p[1]+'</td><td>'+p[2]+'</td><td class="c'+o[0]+'">'+o[1]+'</td><td class="c'+o[0]+'">'+o[2]+'</td></tr>';
+  });
+  return h+'</table><div class="note">Asha appears twice because she owns two pets. The colored columns come from Owner.</div>';
+}
+function summary(){
+  var a='',b='';
+  O.forEach(function(o,i){a+='<span class="chip pk in" style="animation-delay:'+(i*.2)+'s">'+o[0]+'</span>'});
+  P.forEach(function(p,i){b+='<span class="chip c'+p[3]+' in" style="animation-delay:'+(.6+i*.2)+'s">'+p[3]+'</span>'});
+  return '<div class="grid"><div class="card"><h3 style="color:var(--pkt)">Primary key</h3><p>Owner.owner_id</p>'+a+
+  '<div class="tag">Each value once</div><div class="tag">Never empty</div><div class="tag">One per table</div><div class="tag">Identifies a row</div></div>'+
+  '<div class="card"><h3 style="color:var(--fkt)">Foreign key</h3><p>Pet.owner_id</p>'+b+
+  '<div class="tag">Values can repeat</div><div class="tag">Can be empty</div><div class="tag">Many per table</div><div class="tag">Links to a PK</div></div></div>'+
+  '<div class="note">Value 1 is in Owner once (PK) and in Pet twice (FK).</div>';
+}
+function render(){
+  clearAll();
+  $('ov').innerHTML='';
+  $('cap').innerHTML='<b>'+CAP[s][0]+'</b><span>'+CAP[s][1]+'</span>';
+  var bar='';for(var i=0;i<6;i++)bar+='<i class="'+(i<=s?'on':'')+'"></i>';
+  $('bar').innerHTML=bar;
+  var h='';
+  if(s<=3){
+    h+='<div class="lab">Owner'+(s>=2?'<small>parent table</small>':'')+'</div>'+ownerT(s);
+    h+='<div class="gap"></div>';
+    h+='<div class="lab">Pet'+(s>=2?'<small>child table</small>':'')+'</div>'+petT(s);
+    if(s===1)h+='<div class="note">The PK columns are highlighted in blue. No two rows can share a PK value.</div>';
+    if(s===2)h+='<div class="note">The FK column is highlighted in orange. Its values can repeat.</div>';
+  }else if(s===4)h=joinT();
+  else h=summary();
+  $('stage').innerHTML=h;
+  if(s===1)document.querySelectorAll('td.pk').forEach(function(c){c.classList.add('pulse')});
+  if(s===3)later(draw,80);
+  $('next').textContent=s===5?'Restart':'Next';
+  $('back').style.visibility=s===0?'hidden':'visible';
+}
+function draw(){
+  var w=$('wrap').getBoundingClientRect(),svg=$('ov'),NS='http://www.w3.org/2000/svg';
+  svg.setAttribute('width',w.width);svg.setAttribute('height',w.height);
+  var cols=['var(--c1)','var(--c2)','var(--c3)'];
+  P.forEach(function(p,i){
+    var pr=$('pr'+i).getBoundingClientRect(),orr=$('or'+p[3]).getBoundingClientRect();
+    var x1=pr.left-w.left,y1=pr.top+pr.height/2-w.top;
+    var y2=orr.top+orr.height/2-w.top+(p[3]===1?(i===0?-4:4):0);
+    var lane=x1-9-i*8,col=cols[p[3]-1];
+    var path=document.createElementNS(NS,'path');
+    path.setAttribute('d','M'+(x1-1)+' '+y1+' H'+lane+' V'+y2+' H'+(x1-8));
+    path.setAttribute('fill','none');path.setAttribute('stroke-width','2.5');path.setAttribute('stroke-linecap','round');
+    path.style.stroke=col;
+    svg.appendChild(path);
+    var L=path.getTotalLength();
+    path.style.strokeDasharray=L;path.style.strokeDashoffset=L;
+    var head=document.createElementNS(NS,'polygon');
+    head.setAttribute('points',(x1-1)+','+y2+' '+(x1-9)+','+(y2-5)+' '+(x1-9)+','+(y2+5));
+    head.style.fill=col;head.style.opacity=0;head.style.transition='opacity .2s';
+    svg.appendChild(head);
+    var d=i*900;
+    later(function(){
+      $('pr'+i).classList.add('flash');
+      path.style.transition='stroke-dashoffset .8s ease';path.style.strokeDashoffset=0;
+    },d+100);
+    later(function(){
+      head.style.opacity=1;
+      var o=$('or'+p[3]);o.classList.remove('flash');void o.offsetWidth;o.classList.add('flash');
+    },d+900);
+  });
+}
+function next(){s=s===5?0:s+1;render()}
+function stopAuto(){if(timer){clearInterval(timer);timer=null}$('auto').textContent='Auto play'}
+$('next').onclick=function(){stopAuto();next()};
+$('back').onclick=function(){stopAuto();if(s>0){s--;render()}};
+$('reset').onclick=function(){stopAuto();s=0;render()};
+$('auto').onclick=function(){
+  if(timer){stopAuto();return}
+  $('auto').textContent='Pause';
+  if(s===5)s=0;render();
+  timer=setInterval(function(){if(s<5){s++;render()}else stopAuto()},s===3?6000:4200);
+};
+window.addEventListener('resize',function(){if(s===3)render()});
+render();
+</script>
+</body>
+</html>

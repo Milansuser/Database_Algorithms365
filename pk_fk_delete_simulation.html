@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deleting rows and tables with a foreign key</title>
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--fg:#1c2330;--mut:#5d6677;--line:#d5dbe5;--head:#eaeff6;--pk:#2f7de1;--pkt:#14529f;--fk:#d98a14;--fkt:#7a4a05;--c1:#7b6fe0;--c2:#18a37a;--c3:#dd4a7d;--bad:#d1304a;--good:#15855f;--code:#eef1f6;--btn:#1c2330;--btnt:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#12161d;--card:#1a202a;--fg:#e8ecf3;--mut:#a0a9ba;--line:#323b4b;--head:#232b38;--pk:#5ea2f5;--pkt:#a9d0fb;--fk:#f0ab3d;--fkt:#fad698;--c1:#a69df2;--c2:#46d3a5;--c3:#f27ea5;--bad:#ff7a8c;--good:#4ed1a1;--code:#10141b;--btn:#e8ecf3;--btnt:#12161d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px}
+main{max-width:520px;margin:0 auto}
+h1{font-size:20px;font-weight:600;margin:0 0 2px}
+.sub{color:var(--mut);font-size:13px;margin:0 0 14px}
+.bar{display:grid;gap:4px;margin-bottom:12px}
+.bar i{height:5px;border-radius:3px;background:var(--line);transition:background .3s}
+.bar i.on{background:var(--pk)}
+.cap{min-height:92px;margin-bottom:10px}
+.cap b{display:block;font-size:16px;font-weight:600;margin-bottom:2px}
+.cap span{color:var(--mut);font-size:14px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+#wrap{position:relative;padding-left:44px}
+#ov{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+pre{margin:0 0 14px -44px;padding:10px 12px;background:var(--code);border-radius:10px;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+pre .kw{color:var(--pkt);font-weight:600}
+pre .cm{color:var(--mut)}
+.lab{font-weight:600;font-size:14px;margin:0 0 6px}
+.lab small{font-weight:400;color:var(--mut);margin-left:6px;font-size:12px}
+.gap{height:40px}
+.tw{transition:opacity .6s,transform .6s;border-radius:10px}
+.tw.badt{outline:2px solid var(--bad);outline-offset:4px}
+.tw.dropping{opacity:0;transform:scale(.96)}
+.ghost{border:1px dashed var(--line);border-radius:10px;padding:14px;text-align:center;color:var(--mut);font-size:13px}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
+th,td{padding:7px 8px;text-align:left;border-bottom:1px solid var(--line);border-right:1px solid var(--line)}
+th{background:var(--head);font-weight:600}
+tr:first-child th{border-top:1px solid var(--line)}
+th:first-child,td:first-child{border-left:1px solid var(--line)}
+tr:first-child th:first-child{border-top-left-radius:8px}
+tr:first-child th:last-child{border-top-right-radius:8px}
+tr:last-child td:first-child{border-bottom-left-radius:8px}
+tr:last-child td:last-child{border-bottom-right-radius:8px}
+th small{display:block;font-size:11px;font-weight:600;margin-top:1px}
+.pk{background:color-mix(in srgb,var(--pk) 18%,transparent)}
+th.pk{color:var(--pkt)}
+td.pk{font-weight:600}
+th.fk{background:color-mix(in srgb,var(--fk) 20%,transparent);color:var(--fkt)}
+.c1{background:color-mix(in srgb,var(--c1) 24%,transparent)}
+.c2{background:color-mix(in srgb,var(--c2) 24%,transparent)}
+.c3{background:color-mix(in srgb,var(--c3) 24%,transparent)}
+td.c1,td.c2,td.c3{font-weight:600}
+td.nul{background:var(--head);color:var(--mut);font-style:italic;font-weight:600}
+@keyframes flash{0%,100%{box-shadow:inset 0 0 0 0 transparent}40%{box-shadow:inset 0 0 0 2px var(--fg)}}
+@keyframes delrow{0%{opacity:1}45%{opacity:1;background:color-mix(in srgb,var(--bad) 30%,var(--card));text-decoration:line-through}100%{opacity:0;background:color-mix(in srgb,var(--bad) 30%,var(--card));text-decoration:line-through}}
+tr.flash td{animation:flash 1s 2}
+tr.del td{animation:delrow .9s forwards}
+tr.gone{display:none}
+tr.bad td{box-shadow:inset 0 0 0 2px var(--bad);background:color-mix(in srgb,var(--bad) 22%,var(--card))}
+td.hit{animation:flash 1s}
+.msg{margin-top:14px;padding:10px 12px;border-radius:10px;font-size:14px;border:1px solid var(--line);color:var(--mut)}
+.msg.ok{border-color:var(--good);color:var(--fg);background:color-mix(in srgb,var(--good) 12%,transparent)}
+.msg.bad{border-color:var(--bad);color:var(--fg);background:color-mix(in srgb,var(--bad) 12%,transparent)}
+.msg b{font-weight:600}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+button{font:inherit;font-size:14px;font-weight:600;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;flex:1 1 auto;min-width:76px}
+button:hover{border-color:var(--mut)}
+button:focus-visible{outline:2px solid var(--pk);outline-offset:2px}
+button.main{background:var(--btn);color:var(--btnt);border-color:var(--btn)}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Deleting rows and tables</h1>
+<p class="sub">What a foreign key allows and blocks, step by step</p>
+<div class="bar" id="bar"></div>
+<div class="cap" id="cap" aria-live="polite"></div>
+<div class="panel"><div id="wrap"><svg id="ov" aria-hidden="true"></svg><div id="stage"></div></div></div>
+<div class="ctl">
+<button id="back">Back</button>
+<button id="next" class="main">Next</button>
+<button id="auto">Auto play</button>
+<button id="reset">Reset</button>
+</div>
+</main>
+<script>
+var O={1:['Asha','Mysuru'],2:['Rohan','Hubballi'],3:['Meera','Mangaluru']};
+var P={P1:['Tommy','Dog',1],P2:['Kitty','Cat',2],P3:['Bruno','Dog',1],P4:['Nemo','Fish',3]};
+var ALLP=['P1','P2','P3','P4'],PP=['P1','P2','P3'];
+var STEPS=[
+{t:'Step 1: Start with the linked tables',x:'Owner is the parent (PK owner_id). Pet is the child (FK owner_id). The foreign key must always match an existing owner, or be NULL.',sql:'',o:[1,2,3],p:ALLP,ev:[],info:'Parent table: Owner. Child table: Pet, which holds the foreign key.'},
+{t:'Step 2: Delete a row from the child table',x:'Rule: rows in the table that holds the FK can be deleted freely, because nothing depends on them.',sql:"DELETE FROM Pet WHERE pet_id = 'P4';",o:[1,2,3],p:ALLP,ev:[{at:900,k:'out',tb:'p',id:'P4'},{at:1700,k:'msg',c:'ok',h:'<b>Allowed.</b> 1 row deleted. Nothing points to a pet, so a child row can always be deleted.'}]},
+{t:'Step 3: Delete a parent row that is in use',x:'Rule: by default the database blocks deleting a primary key value that a foreign key still points to.',sql:'DELETE FROM Owner WHERE owner_id = 1;',o:[1,2,3],p:PP,ev:[{at:300,k:'arrows',ids:['P1','P3']},{at:1700,k:'bad',tb:'o',id:1},{at:1800,k:'msg',c:'bad',h:'<b>Blocked.</b> Foreign key constraint fails: pets P1 and P3 still refer to owner 1. This default rule is called RESTRICT (or NO ACTION).'}]},
+{t:'Step 4: Fix, delete the child rows first',x:'Remove the pets that point to owner 1, then the owner can go.',sql:"DELETE FROM Pet WHERE owner_id = 1;\nDELETE FROM Owner WHERE owner_id = 1;",o:[1,2,3],p:PP,ev:[{at:700,k:'out',tb:'p',id:'P1'},{at:1000,k:'out',tb:'p',id:'P3'},{at:2200,k:'out',tb:'o',id:1},{at:3000,k:'msg',c:'ok',h:'<b>Allowed.</b> Children first, then the parent. No broken links remain.'}]},
+{t:'Step 5: Try to drop the parent table first',x:'Rule: a table that other tables reference cannot be dropped while the foreign key exists.',sql:'DROP TABLE Owner;',o:[1,2,3],p:PP,ev:[{at:300,k:'arrows',ids:PP},{at:2000,k:'badT',tb:'o'},{at:2100,k:'msg',c:'bad',h:'<b>Blocked.</b> Owner is referenced by a foreign key in Pet. Drop the child table first, or remove the constraint.'}]},
+{t:'Step 6: Drop the table that contains the foreign key',x:'Drop Pet first. Once its foreign key is gone, nothing depends on Owner, so Owner can be dropped too.',sql:"DROP TABLE Pet;\nDROP TABLE Owner;",o:[1,2,3],p:PP,ev:[{at:900,k:'drop',tb:'p'},{at:1700,k:'msg',c:'ok',h:'<b>Pet dropped.</b> Its foreign key is gone, so nothing points to Owner now.'},{at:3000,k:'drop',tb:'o'},{at:3800,k:'msg',c:'ok',h:'<b>Both tables deleted.</b> Order that works: the table with the FK (Pet) first, then the parent (Owner).'}]}
+];
+var s=0,timer=null,tos=[];
+function $(i){return document.getElementById(i)}
+function later(f,t){tos.push(setTimeout(f,t))}
+function clearAll(){tos.forEach(clearTimeout);tos=[]}
+function hlSql(q){return q.split('\n').map(function(l){if(l.indexOf('--')===0)return '<span class="cm">'+l+'</span>';return l.replace(/\b(DELETE|FROM|WHERE|DROP|TABLE)\b/g,'<span class="kw">$1</span>')}).join('\n')}
+function ownerT(ids){
+  var h='<table><tr><th class="pk">owner_id<small>PK</small></th><th>owner_name</th><th>city</th></tr>';
+  ids.forEach(function(i){h+='<tr id="or'+i+'"><td class="pk">'+i+'</td><td class="c'+i+'">'+O[i][0]+'</td><td>'+O[i][1]+'</td></tr>'});
+  return h+'</table>';
+}
+function petT(ids){
+  var h='<table><tr><th class="pk">pet_id<small>PK</small></th><th>pet_name</th><th>type</th><th class="fk">owner_id<small>FK</small></th></tr>';
+  ids.forEach(function(i){var p=P[i];h+='<tr id="pr'+i+'"><td class="pk">'+i+'</td><td>'+p[0]+'</td><td>'+p[1]+'</td><td class="c'+p[2]+'">'+p[2]+'</td></tr>'});
+  return h+'</table>';
+}
+function render(){
+  clearAll();
+  var st=STEPS[s];
+  $('ov').innerHTML='';
+  $('cap').innerHTML='<b>'+st.t+'</b><span>'+st.x+'</span>';
+  var n=STEPS.length,bar='';
+  $('bar').style.gridTemplateColumns='repeat('+n+',1fr)';
+  for(var i=0;i<n;i++)bar+='<i class="'+(i<=s?'on':'')+'"></i>';
+  $('bar').innerHTML=bar;
+  var h='';
+  if(st.sql)h+='<pre>'+hlSql(st.sql)+'</pre>';
+  h+='<div class="tw" id="tw-o"><div class="lab">Owner<small>parent table</small></div>'+ownerT(st.o)+'</div>';
+  h+='<div class="gap"></div>';
+  h+='<div class="tw" id="tw-p"><div class="lab">Pet<small>child table</small></div>'+petT(st.p)+'</div>';
+  h+='<div class="msg'+(st.info?' ok':'')+'" id="msg">'+(st.info?st.info:'Running...')+'</div>';
+  $('stage').innerHTML=h;
+  st.ev.forEach(function(e){later(function(){run(e)},e.at)});
+  $('next').textContent=s===n-1?'Restart':'Next';
+  $('back').style.visibility=s===0?'hidden':'visible';
+}
+function run(e){
+  if(e.k==='msg'){var m=$('msg');m.className='msg '+e.c;m.innerHTML=e.h;return}
+  if(e.k==='out'){
+    var r=$((e.tb==='o'?'or':'pr')+e.id);if(!r)return;
+    r.classList.add('del');later(function(){r.classList.add('gone')},1000);return;
+  }
+  if(e.k==='nul'){
+    var p=$('pr'+e.id),c=p.cells[3];c.textContent='NULL';c.className='nul hit';return;
+  }
+  if(e.k==='bad'){$('or'+e.id).classList.add('bad');return}
+  if(e.k==='badT'){$('tw-'+e.tb).classList.add('badt');return}
+  if(e.k==='arrows'){draw(e.ids);return}
+  if(e.k==='drop'){
+    var w=$('tw-'+e.tb);w.classList.add('dropping');
+    later(function(){w.className='tw';w.innerHTML='<div class="ghost">'+(e.tb==='p'?'Pet':'Owner')+' table dropped</div>'},700);
+    document.querySelectorAll('#ov *').forEach(function(x){x.remove()});
+  }
+}
+function draw(ids){
+  var w=$('wrap').getBoundingClientRect(),svg=$('ov'),NS='http://www.w3.org/2000/svg';
+  svg.setAttribute('width',w.width);svg.setAttribute('height',w.height);
+  var cols=['var(--c1)','var(--c2)','var(--c3)'];
+  ids.forEach(function(id,i){
+    var o=P[id][2],pe=$('pr'+id),oe=$('or'+o);
+    if(!pe||!oe)return;
+    var pr=pe.getBoundingClientRect(),orr=oe.getBoundingClientRect();
+    var x1=pr.left-w.left,y1=pr.top+pr.height/2-w.top;
+    var y2=orr.top+orr.height/2-w.top+(o===1?(i%2?4:-4):0);
+    var lane=x1-9-i*8,col=cols[o-1];
+    var path=document.createElementNS(NS,'path');
+    path.setAttribute('d','M'+(x1-1)+' '+y1+' H'+lane+' V'+y2+' H'+(x1-8));
+    path.setAttribute('fill','none');path.setAttribute('stroke-width','2.5');path.setAttribute('stroke-linecap','round');
+    path.style.stroke=col;svg.appendChild(path);
+    var L=path.getTotalLength();path.style.strokeDasharray=L;path.style.strokeDashoffset=L;
+    var head=document.createElementNS(NS,'polygon');
+    head.setAttribute('points',(x1-1)+','+y2+' '+(x1-9)+','+(y2-5)+' '+(x1-9)+','+(y2+5));
+    head.style.fill=col;head.style.opacity=0;head.style.transition='opacity .2s';svg.appendChild(head);
+    var d=i*350;
+    later(function(){pe.classList.add('flash');path.style.transition='stroke-dashoffset .6s ease';path.style.strokeDashoffset=0},d);
+    later(function(){head.style.opacity=1},d+600);
+  });
+}
+function lastAt(){var m=0;STEPS[s].ev.forEach(function(e){if(e.at>m)m=e.at});return m}
+function next(){s=s===STEPS.length-1?0:s+1;render()}
+function stopAuto(){if(timer){clearTimeout(timer);timer=null}$('auto').textContent='Auto play'}
+function tick(){
+  timer=setTimeout(function(){
+    if(s<STEPS.length-1){s++;render();tick()}else stopAuto();
+  },lastAt()+3200);
+}
+$('next').onclick=function(){stopAuto();next()};
+$('back').onclick=function(){stopAuto();if(s>0){s--;render()}};
+$('reset').onclick=function(){stopAuto();s=0;render()};
+$('auto').onclick=function(){
+  if(timer){stopAuto();return}
+  $('auto').textContent='Pause';
+  if(s===STEPS.length-1)s=0;
+  render();tick();
+};
+window.addEventListener('resize',function(){if(s===2||s===4)render()});
+render();
+</script>
+</body>
+</html>
